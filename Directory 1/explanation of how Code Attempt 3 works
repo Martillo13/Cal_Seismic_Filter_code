@@ -1,0 +1,52 @@
+Python
+raw_g = raw_v / 2.5
+centered_g = raw_g - np.mean(raw_g)
+Dividing by 2.5: The accelerometer outputs an electrical voltage. The hardware manual specifies the calibration factor (2.5 Volts = 1 g of acceleration).
+
+Subtracting the Mean (np.mean): Accelerometers are incredibly sensitive.
+If the base plate is tilted by even a fraction of a degree, gravity bleeds into
+ the horizontal axis, creating a "DC offset" where the baseline hovers at say,
+ 0.05 g instead of 0.0 g. By finding the average of the whole signal and subtracting
+  it, you mathematically "snap" the baseline perfectly flat to zero.
+
+
+  fs = 1.0 / dt
+nyq = 0.5 * fs
+normal_cutoff = cutoff / nyq
+b, a = butter(4, normal_cutoff, btype='low', analog=False)
+filtered_g = filtfilt(b, a, centered_g)
+The Nyquist Frequency (nyq): In digital signal processing,
+the absolute maximum frequency you can measure is exactly half
+of your sampling rate. Since your sensor records at 1000 Hz (dt = 0.001),
+ your Nyquist limit is 500 Hz.
+
+butter(4, ...): This creates a 4th-order Butterworth low-pass filter.
+"Low-pass" means it allows low frequencies (the macroscopic shaking of the table)
+ to pass through, but blocks high frequencies (the high-pitched mechanical chatter
+  of the metal tracks and motors).
+
+filtfilt: Standard filters push the data forward in time, causing a phase shift
+(the peaks get slightly delayed). filtfilt runs the filter forward, and then runs
+it backwards, perfectly cancelling out the delay so your peaks line up exactly with
+ the raw data.
+
+ Step 4: Building the Time Array
+Python
+time = np.arange(len(filtered_g)) * dt
+The raw .txt file had a timestamp column (0.001000::),
+ but it didn't continually count up (it just repeated the timestep size).
+  np.arange counts the total number of data points (e.g., 300,000) and
+  multiplies each index by 0.001 seconds to create a proper X-axis array
+  (0.001, 0.002, 0.003... up to the end of the test).
+
+Step 4: Building the Time Array
+Python
+time = np.arange(len(filtered_g)) * dt
+The raw .txt file had a timestamp column
+ (0.001000::), but it didn't continually
+ count up (it just repeated the timestep size).
+ np.arange counts the total number of data points
+ (e.g., 300,000) and multiplies each index by 0.001
+ seconds to create a proper X-axis array (0.001, 0.002,
+ 0.003... up to the end of the test).
+

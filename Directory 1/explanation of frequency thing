@@ -1,0 +1,101 @@
+Fast Fourier Transform (FFT) is a mathematical algorithm that translates data
+from the time domain into the frequency domain.Imagine you hear a complex, messy
+chord played on a piano. Your ear hears it as one continuous sound. An FFT acts
+like a prism—it takes that complex sound wave and splits it apart, telling you
+exactly which individual piano keys were pressed and how hard each one was hit.
+In structural engineering, it does the exact same thing to your shake table
+data:Time Domain (What you have): Your accelerometer records a messy, jagged
+line of acceleration over time.Frequency Domain (What FFT gives you): The
+algorithm breaks that jagged line down into a clean chart showing all the
+individual sine waves (frequencies in Hertz) that combined to create that exact
+shaking pattern.Why it matters for your shake table tests:Finding the "Killer"
+Frequency: Every earthquake has a dominant frequency where most of its energy is
+concentrated. An FFT plot of your GM1 file will show a massive spike at this
+specific frequency.Predicting Resonance: Your physical model has a "natural frequency"
+(the specific speed it naturally wants to sway back and forth). If the earthquake's
+dominant frequency from the FFT matches your structure's natural frequency, you get
+resonance. The building's swaying will violently amplify until the structure yields
+or fails.Filtering out Noise: Remember that 10 Hz low-pass filter we just used to
+clean up your data? That relies entirely on Fourier concepts. We used math to look
+at the frequency domain and say, "Delete all the high-frequency 'keys' (the rigid
+metal base plate rattling) and only keep the low-frequency 'keys' (the macroscopic
+motion of the earthquake).
+
+
+
+
+We choose the cutoff frequency based on a "Goldilocks" trade-off between keeping
+ the true earthquake and deleting the mechanical garbage.
+
+Here is exactly why 10 Hz is usually the sweet spot for structural testing,
+ and what happens if you bump it to 15 Hz:
+
+1. Where the Earthquake "Lives"
+Real earthquakes are massive, lumbering waves of energy. Almost all the destructive
+ power in a seismic event like Tohoku or Northridge exists between 0.1 Hz and 5 Hz.
+ By setting the filter to 10 Hz, you are guaranteeing that 100% of the true earthquake
+  signal passes through untouched.
+
+2. Where the Rattle "Lives"
+Shake tables are giant metal machines with hydraulic actuators, electric motors,
+ and steel bearings. As they move, the metal base plate vibrates and "rings" like
+  a bell. This mechanical chatter usually happens at high frequencies (20 Hz, 30 Hz,
+   50 Hz+). If you use a 15 Hz or 20 Hz filter, you start letting that mechanical
+    noise leak into your data. That noise will artificially spike your Peak Ground
+     Acceleration (PGA) reading—making it look like the table hit 0.60g when the
+     actual macro-movement was only 0.47g.
+
+3. The Model Tower Exception
+The only reason you would need to raise the cutoff to 15 Hz is if your specific
+scale model is incredibly stiff. Small, stiff structures sway much faster than
+real skyscrapers. If your tower's primary natural frequency (its main swaying speed)
+ is, say, 12 Hz, applying a 10 Hz filter to an accelerometer mounted on the tower
+  would mathematically erase the building's true dynamic response.
+
+However, since this accelerometer is mounted on the base plate specifically to
+measure the table's input motion (not the tower's response), 10 Hz is standard
+practice to isolate the macro ground motion.
+
+
+
+
+
+
+
+That gradual fade is called filter roll-off, and it is controlled by the mathematical "order" of the filter you used in the code.
+
+In your Python script, you have this exact line:
+b, a = butter(4, normal_cutoff, btype='low')
+
+The number 4 is the "filter order," and it dictates exactly how the signal dies down after 10 Hz:
+
+1. The "Brick Wall" Problem
+In signal processing, you cannot create a "brick wall" filter that keeps 100% of the signal at 9.99 Hz and instantly drops to 0% at 10.01 Hz. If you try to force a mathematical cliff like that, it causes "ringing"—your time-domain acceleration graph would suddenly have artificial ripples all over it that weren't actually produced by the shake table.
+
+2. The Butterworth Curve
+The butter function creates a "Butterworth" filter. Its defining characteristic is that it is "maximally flat" in the passband. This means from 0 Hz to 10 Hz, your earthquake data is preserved absolutely perfectly with no distortion. At exactly 10 Hz, the signal is reduced by 30% (the half-power point), and then it begins its downward slope.
+
+3. The Filter Order (The Steepness)
+The order defines the steepness of that slope:
+
+1st Order: A very gentle slope. High-frequency noise heavily leaks through.
+
+4th Order (Your Code): A steep, stable cliff. It drops off at a rate of 24 decibels per octave. This means by the time the frequency reaches 20 Hz (one octave above 10 Hz), the noise is mathematically crushed to less than 1/16th of its original amplitude.
+
+10th Order: Almost a brick wall, but computationally heavy and risks creating those artificial ripples in your time-history plots.
+
+The signal dies down smoothly because the 4th-order math applies a gradual braking system to the high frequencies, ensuring your final acceleration graph remains completely smooth and reliable for your structural analysis.
+
+
+
+
+1. FFT (Fast Fourier Transform) is the Diagnostic ToolIt doesn’t change, clean,
+or filter your data at all. It just looks at it. It takes your messy acceleration
+graph and acts like a prism, splitting the signal to show you exactly which frequencies
+ (Hz) are present. It's like taking an X-ray of your shake table data to find out
+ exactly where the mechanical noise is hiding.
+
+2. Butterworth is the Surgery ToolThis
+ is the actual filter. Once the FFT shows you that the shake table is producing a
+ bunch of garbage noise at 20+ Hz, you use the Butterworth mathematical formula to
+ actively chop that high-frequency noise out of your dataset.
